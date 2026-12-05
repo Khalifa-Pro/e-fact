@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: efact
+      POSTGRES_PASSWORD: efact
+      POSTGRES_DB: efact
+    ports:
+      - "5432:5432"
+    volumes:
+      - efact-data:/var/lib/postgresql/data
+volumes:
+  efact-data:

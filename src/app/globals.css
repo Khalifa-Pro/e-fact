@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #344d59;
+  --color-brand-dark: #273c45;
+  --color-brand-soft: #b8cbd0;
+  --color-brand-tint: #edf3f5;
+  --color-surface: #f5f7f7;
+  --color-ink: #24343b;
+  --color-muted: #5f6e75;
+  --color-line: #e5eaec;
+  --color-ok: #23866b;
+  --color-ok-tint: #eaf5f1;
+  --color-warn: #b77a20;
+  --color-warn-tint: #faf3e7;
+  --color-danger: #c65c5c;
+  --color-danger-tint: #faeded;
+  --shadow-card: 0 3px 13px #24343b0a;
+  --shadow-pop: 0 18px 50px #24343b2e;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; background: var(--color-surface); scroll-padding-top: 5rem; }
+  body { min-width: 320px; min-height: 100dvh; background: var(--color-surface); color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; }
+  button, [role="button"], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #344d5933; outline-offset: 2px; border-radius: 6px; }
+  svg { flex: none; }
+  ::selection { background: var(--color-brand-soft); }
+}
+
+@layer components {
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted); }
+  .num { font-variant-numeric: tabular-nums; }
+}
+
+/* Boîte de dialogue native <dialog> */
+dialog.modal { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100dvh; margin: auto; overflow: visible; }
+dialog.modal::backdrop { background: #1b2a30b3; backdrop-filter: blur(2px); }
+dialog.modal[open] { animation: pop .18s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
+.toast-in { animation: toast-in .2s ease-out; }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Impression / PDF navigateur */
+@media print {
+  .no-print { display: none !important; }
+  body, html { background: #fff !important; }
+}
