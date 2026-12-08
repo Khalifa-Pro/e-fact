@@ -1,8 +1,8 @@
 node_modules
 .next
 .env
-.env.example
-.env.production.example
+.env.local
+.env.production
 *.tsbuildinfo
 next-env.d.ts
 backups/

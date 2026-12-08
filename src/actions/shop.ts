@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { query } from "@/lib/db";
+import { isHex, readable } from "@/lib/brand";
 import { normalizePhone } from "@/lib/format";
 import { requireSession } from "@/lib/session";
 import type { ActionState } from "@/lib/types";
@@ -16,6 +17,7 @@ const infoSchema = z.object({
   address: optText(160),
   logo: z.string().max(3_000_000).optional(),
   removeLogo: z.string().optional(),
+  brandColor: z.string().optional(),
 });
 
 export async function updateShopInfo(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -25,14 +27,14 @@ export async function updateShopInfo(_: ActionState, fd: FormData): Promise<Acti
   if (!p.success) return { ...fieldErrors(p.error), values: v };
   const d = p.data;
   let logoSql = "logo";
-  const params: unknown[] = [s.shop.id, d.name, d.ownerName, normalizePhone(d.phone), d.email, d.address];
+  const params: unknown[] = [s.shop.id, d.name, d.ownerName, normalizePhone(d.phone), d.email, d.address, readable(isHex(d.brandColor) ? d.brandColor : s.shop.brand_color)];
   if (d.removeLogo === "1") logoSql = "NULL";
   else if (d.logo && /^data:image\/(png|jpeg);base64,/.test(d.logo)) {
     params.push(d.logo);
     logoSql = `$${params.length}`;
   }
   await query(
-    `UPDATE shops SET name=$2, owner_name=$3, phone=$4, email=$5, address=$6, logo=${logoSql} WHERE id=$1`,
+    `UPDATE shops SET name=$2, owner_name=$3, phone=$4, email=$5, address=$6, brand_color=$7, logo=${logoSql} WHERE id=$1`,
     params,
   );
   revalidatePath("/", "layout");

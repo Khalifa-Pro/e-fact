@@ -4,9 +4,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { InvoiceFilters } from "@/components/InvoiceFilters";
 import { InvoiceList } from "@/components/InvoiceList";
+import { BookOpen } from "lucide-react";
 import { Card, EmptyState, PageHeader, btn } from "@/components/ui";
 import { money } from "@/lib/format";
-import { PAGE_SIZE, listInvoices } from "@/lib/queries";
+import { OpenTabButton } from "@/components/tabs/OpenTabButton";
+import { fmtDateShort, todayISO } from "@/lib/format";
+import { PAGE_SIZE, allClients, listInvoices, listOpenTabs } from "@/lib/queries";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Factures" };
@@ -19,6 +22,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   const { shop } = await requireSession();
   const page = Math.max(1, Number(sp.page) || 1);
   const { rows, count, pages, summary } = await listInvoices(shop.id, { q: sp.q, status: sp.statut, period: sp.periode, page });
+  const [tabs, clients] = await Promise.all([listOpenTabs(shop.id), allClients(shop.id)]);
+  const thisMonth = todayISO().slice(0, 7);
   const filtered = !!(sp.q || sp.statut || sp.periode);
   const href = (p: number) => {
     const n = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]);
@@ -29,7 +34,27 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   return (
     <div>
       <PageHeader eyebrow="Facturation" title="Mes factures" text="Suivez vos factures et vos paiements en un coup d’œil."
-        action={<Link href="/factures/nouvelle" className={btn()}><Plus className="size-5" /> Nouvelle facture</Link>} />
+        action={<><OpenTabButton clients={clients} /><Link href="/factures/nouvelle" className={btn()}><Plus className="size-5" /> Nouvelle facture</Link></>} />
+
+      {tabs.length > 0 && (
+        <Card className="mb-5 p-4 sm:p-5">
+          <div className="mb-3 flex items-center gap-2"><BookOpen className="size-5 text-brand" /><h2 className="text-[17px] font-bold">Carnets mensuels en cours</h2><span className="rounded-full bg-brand-tint px-2 py-0.5 text-[12px] font-bold text-brand">{tabs.length}</span></div>
+          <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {tabs.map((t) => {
+              const late = t.period_start.slice(0, 7) < thisMonth;
+              return (
+                <li key={t.id}>
+                  <Link href={`/factures/${t.id}`} className="block rounded-xl border border-line p-3.5 transition hover:border-brand-soft hover:bg-brand-tint/50">
+                    <div className="flex items-start justify-between gap-2"><b className="truncate">{t.client_name}</b>{late && <span className="shrink-0 rounded-full bg-warn-tint px-2 py-0.5 text-[11.5px] font-bold text-warn">À clôturer</span>}</div>
+                    <b className="num mt-1.5 block text-[18px] font-extrabold">{money(t.total)}</b>
+                    <small className="text-[12.5px] text-muted">{t.entries} ligne{t.entries > 1 ? "s" : ""} · depuis le {fmtDateShort(t.period_start)}</small>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         {[

@@ -21,13 +21,19 @@ export async function saveProduct(_: ActionState, fd: FormData): Promise<ActionS
   const p = schema.safeParse({ name: v.name, price: parseAmount(v.price) });
   if (!p.success) return { ...fieldErrors(p.error), values: v };
   const d = p.data;
+  const img = v.image && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v.image) && v.image.length <= 250_000 ? v.image : null;
+  if (v.image && !img) return { ok: false, fieldErrors: { image: "Image invalide ou trop lourde." }, values: v };
   if (v.id) {
-    const r = await queryOne(`UPDATE products SET name=$3, price=$4 WHERE id=$1 AND shop_id=$2 RETURNING id`, [v.id, s.shop.id, d.name, d.price]);
+    const r = await queryOne(
+      `UPDATE products SET name=$3, price=$4,
+         image   = CASE WHEN $5::text IS NOT NULL THEN $5 WHEN $6::boolean THEN NULL ELSE image END,
+         image_v = CASE WHEN $5::text IS NOT NULL OR $6::boolean THEN image_v + 1 ELSE image_v END
+       WHERE id=$1 AND shop_id=$2 RETURNING id`, [v.id, s.shop.id, d.name, d.price, img, v.removeImage === "1"]);
     if (!r) return { ok: false, error: "Produit introuvable." };
   } else {
     const dup = await queryOne(`SELECT 1 FROM products WHERE shop_id=$1 AND lower(name)=lower($2) AND NOT archived`, [s.shop.id, d.name]);
     if (dup) return { ok: false, fieldErrors: { name: "Ce produit existe déjà dans votre catalogue." }, values: v };
-    await query(`INSERT INTO products (shop_id, name, price) VALUES ($1,$2,$3)`, [s.shop.id, d.name, d.price]);
+    await query(`INSERT INTO products (shop_id, name, price, image) VALUES ($1,$2,$3,$4)`, [s.shop.id, d.name, d.price, img]);
   }
   revalidatePath("/produits");
   return { ok: true, message: v.id ? "Le produit a été mis à jour." : "Le produit a été ajouté." };

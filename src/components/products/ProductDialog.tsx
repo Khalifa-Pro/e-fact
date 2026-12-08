@@ -3,12 +3,13 @@
 import { Check, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { deleteProduct, saveProduct } from "@/actions/products";
+import { ImagePicker } from "../ImagePicker";
 import { MoneyInput, SubmitButton } from "../forms";
 import { Modal } from "../Modal";
 import { useToast } from "../Toast";
 import { Field, btn, inputCls } from "../ui";
 
-export function ProductDialog({ product, variant = "add" }: { product?: { id: string; name: string; price: number }; variant?: "add" | "edit" }) {
+export function ProductDialog({ product, variant = "add" }: { product?: { id: string; name: string; price: number; has_image?: boolean; image_v?: number }; variant?: "add" | "edit" }) {
   const [open, setOpen] = useState(false);
   const toast = useToast();
   const [state, action] = useActionState(saveProduct, {});
@@ -19,15 +20,16 @@ export function ProductDialog({ product, variant = "add" }: { product?: { id: st
       {variant === "add"
         ? <button onClick={() => setOpen(true)} className={btn()}><Plus className="size-5" /> Ajouter un produit</button>
         : <button onClick={() => setOpen(true)} aria-label={`Modifier ${product?.name}`} className="grid size-10 place-items-center rounded-lg text-muted hover:bg-brand-tint hover:text-brand"><Pencil className="size-4" /></button>}
-      <Modal open={open} onClose={() => setOpen(false)} eyebrow="Catalogue" title={product ? "Modifier le produit" : "Ajouter un produit"} size="sm">
+      {open && <Modal open={open} onClose={() => setOpen(false)} eyebrow="Catalogue" title={product ? "Modifier le produit" : "Ajouter un produit"} size="sm">
         <form action={action} className="space-y-4" noValidate>
           {product && <input type="hidden" name="id" value={product.id} />}
+          <ImagePicker initial={product?.has_image ? `/produits/${product.id}/image?v=${product.image_v ?? 0}` : null} />
           <Field label="Nom du produit ou service" error={fe.name}><input name="name" autoFocus defaultValue={product?.name} placeholder="Ex. Riz parfumé 25 kg" className={inputCls} /></Field>
           <Field label="Prix unitaire" error={fe.price}><MoneyInput name="price" defaultValue={product?.price} invalid={!!fe.price} /></Field>
           {state.error && !state.fieldErrors && <p role="alert" className="text-[13px] font-medium text-danger">{state.error}</p>}
           <SubmitButton className="w-full"><Check className="size-[18px]" /> Enregistrer</SubmitButton>
         </form>
-      </Modal>
+      </Modal>}
     </>
   );
 }

@@ -26,7 +26,7 @@
   body { min-width: 320px; min-height: 100dvh; background: var(--color-surface); color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; }
   button, [role="button"], summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 3px solid #344d5933; outline-offset: 2px; border-radius: 6px; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 25%, transparent); outline-offset: 2px; border-radius: 6px; }
   svg { flex: none; }
   ::selection { background: var(--color-brand-soft); }
 }

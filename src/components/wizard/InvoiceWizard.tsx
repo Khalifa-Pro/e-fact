@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { addDays, fmtPhone, money, whatsappUrl } from "@/lib/format";
 import type { ClientRow, ProductRow } from "@/lib/types";
 import { MoneyInput } from "../forms";
+import { ProductThumb } from "../ProductThumb";
 import { InvoicePaper } from "../InvoicePaper";
 import { Stepper } from "../Stepper";
 import { Badge, Card, Field, SectionHead, btn, inputCls } from "../ui";
@@ -130,7 +131,17 @@ export function InvoiceWizard({ clients: initialClients, products, shop, nextNum
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <a href={`/factures/${done.id}/pdf`} target="_blank" className={btn("primary")}><Download className="size-[18px]" /> Télécharger le PDF</a>
-          <a href={whatsappUrl(done.clientPhone, msg)} target="_blank" rel="noreferrer" className={btn("outline", "!border-ok/40 !text-ok hover:!bg-ok-tint")}><MessageCircle className="size-[18px]" /> Partager sur WhatsApp</a>
+          <a href={whatsappUrl(done.clientPhone, msg)} target="_blank" rel="noreferrer" className={btn("outline", "!border-ok/40 !text-ok hover:!bg-ok-tint")}>
+           <svg
+              xmlns="http://w3.org"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="size-[22px] shrink-0"
+            >
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z" />
+            </svg>
+           Partager sur WhatsApp
+          </a>
         </div>
         <div className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[14px] font-semibold text-brand">
           <Link href={`/factures/${done.id}`} className="inline-flex items-center gap-1.5 hover:underline">Voir la facture <ArrowRight className="size-4" /></Link>
@@ -141,7 +152,7 @@ export function InvoiceWizard({ clients: initialClients, products, shop, nextNum
   }
 
   const summary = (cta: React.ReactNode) => (
-    <aside className="lg:sticky lg:top-6">
+    <aside className="min-w-0 lg:sticky lg:top-6">
       <Card className="p-5">
         <h2 className="mb-4 text-[17px] font-bold">Résumé</h2>
         <dl className="space-y-2.5 text-[14px]">
@@ -178,7 +189,7 @@ export function InvoiceWizard({ clients: initialClients, products, shop, nextNum
       </div>
 
       {step === 1 && (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <Card className="p-5 sm:p-6">
             <SectionHead title="Produits et montants" text="Tapez le nom d’un produit, ou touchez un ajout rapide." />
             <ProductPicker products={products} onAdd={(p) => add(p)} onVoice={(name, price, qty) => add({ name, price }, qty)} />
@@ -190,7 +201,7 @@ export function InvoiceWizard({ clients: initialClients, products, shop, nextNum
               )}
               {items.map((x, idx) => (
                 <div key={x.id} className="grid grid-cols-[28px_minmax(0,1fr)_44px] items-start gap-x-3 gap-y-3 rounded-xl border border-line p-3.5">
-                  <i className="mt-9 grid size-7 place-items-center rounded-full bg-brand-tint text-[12px] font-bold not-italic text-brand">{idx + 1}</i>
+                  {(() => { const pr = products.find((q) => q.name.toLowerCase() === x.name.trim().toLowerCase()); return pr ? <ProductThumb id={pr.id} name={pr.name} hasImage={pr.has_image} v={pr.image_v} className="mt-7 size-7 !rounded-md text-[11px]" /> : <i className="mt-9 grid size-7 place-items-center rounded-full bg-brand-tint text-[12px] font-bold not-italic text-brand">{idx + 1}</i>; })()}
                   <Field label="Produit ou service" className="min-w-0">
                     <input value={x.name} placeholder="Nom du produit" ref={idx === items.length - 1 ? (el) => { if (el && focusLast.current) { el.focus(); focusLast.current = false; } } : undefined}
                       onChange={(e) => patch(x.id, { name: e.target.value })} className={inputCls} />
@@ -215,7 +226,7 @@ export function InvoiceWizard({ clients: initialClients, products, shop, nextNum
             <button type="button" onClick={() => add({ name: "", price: 0 }, 1, true)} className={btn("outline", "mt-4 w-full sm:w-auto")}><Plus className="size-[18px]" /> Ajouter une ligne</button>
             {items.some((i) => i.name.trim() && !products.some((p) => p.name.toLowerCase() === i.name.trim().toLowerCase())) && (
               <label className="mt-5 flex cursor-pointer items-start gap-3 text-[13.5px]">
-                <input type="checkbox" checked={saveProducts} onChange={(e) => setSaveProducts(e.target.checked)} className="mt-0.5 size-[18px] accent-[#344d59]" />
+                <input type="checkbox" checked={saveProducts} onChange={(e) => setSaveProducts(e.target.checked)} className="mt-0.5 size-[18px] accent-[var(--color-brand)]" />
                 <span>Enregistrer les nouveaux produits dans mon catalogue <span className="text-muted">— pour les retrouver en un geste la prochaine fois.</span></span>
               </label>
             )}
@@ -225,7 +236,7 @@ export function InvoiceWizard({ clients: initialClients, products, shop, nextNum
       )}
 
       {step === 2 && (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <Card className="p-5 sm:p-6">
             <SectionHead title="À qui est destinée cette facture ?" text="Choisissez un client ou continuez sans client." />
             <div className="mb-5 grid gap-3 sm:grid-cols-2" role="radiogroup">
@@ -263,9 +274,9 @@ export function InvoiceWizard({ clients: initialClients, products, shop, nextNum
       )}
 
       {step === 3 && (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="order-2 lg:order-1"><InvoicePaper d={paper} /></div>
-          <aside className="order-1 lg:sticky lg:top-6 lg:order-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="order-2 min-w-0 lg:order-1"><InvoicePaper d={paper} /></div>
+          <aside className="order-1 min-w-0 lg:sticky lg:top-6 lg:order-2">
             <Card className="space-y-4 p-5">
               <div className="flex gap-3 rounded-xl bg-ok-tint p-3.5"><CheckCircle2 className="size-6 shrink-0 text-ok" /><div><b className="block text-[14.5px]">Tout est prêt</b><p className="text-[13px] text-muted">Relisez les informations avant de continuer.</p></div></div>
               <dl className="divide-y divide-line text-[14px]">

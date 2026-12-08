@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { money } from "@/lib/format";
 import type { ProductRow } from "@/lib/types";
+import { ProductThumb } from "../ProductThumb";
 import { inputCls } from "../ui";
 import { useToast } from "../Toast";
 
@@ -67,7 +68,8 @@ export function ProductPicker({ products, onAdd, onVoice }: {
     r.start();
   };
 
-  const quick = products.slice(0, 6);
+  const [all, setAll] = useState(false);
+  const quick = products.slice(0, all ? 60 : 12);
 
   return (
     <div>
@@ -92,7 +94,7 @@ export function ProductPicker({ products, onAdd, onVoice }: {
               {matches.map((p, i) => (
                 <li key={p.id} role="option" aria-selected={i === hi} onMouseDown={(e) => { e.preventDefault(); choose(i); }} onMouseEnter={() => setHi(i)}
                   className={cn("flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-[14px]", i === hi && "bg-brand-tint")}>
-                  <span className="font-semibold">{p.name}</span><span className="num text-muted">{money(p.price)}</span>
+                  <span className="flex min-w-0 items-center gap-3"><ProductThumb id={p.id} name={p.name} hasImage={p.has_image} v={p.image_v} className="size-9 text-[14px]" /><span className="truncate font-semibold">{p.name}</span></span><span className="num text-muted">{money(p.price)}</span>
                 </li>
               ))}
               {showManual && (
@@ -110,16 +112,18 @@ export function ProductPicker({ products, onAdd, onVoice }: {
         </button>
       </div>
       {quick.length > 0 && (
-        <div className="mt-3">
-          <p className="mb-2 text-[12.5px] font-semibold text-muted">Ajout rapide</p>
-          <div className="flex flex-wrap gap-2">
+        <div className="mt-4">
+          <p className="mb-2 text-[12.5px] font-semibold text-muted">Touchez un produit pour l’ajouter</p>
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6">
             {quick.map((p) => (
-              <button key={p.id} type="button" onClick={() => onAdd({ name: p.name, price: p.price })}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-[13px] font-semibold transition hover:border-brand-soft hover:bg-brand-tint active:scale-95">
-                <Plus className="size-3.5 text-brand" />{p.name}
+              <button key={p.id} type="button" onClick={() => onAdd({ name: p.name, price: p.price })} aria-label={`Ajouter ${p.name}, ${money(p.price)}`}
+                className="group flex flex-col justify-start overflow-hidden rounded-xl border border-line bg-white text-left transition hover:border-brand-soft hover:shadow-card active:scale-[.97]">
+                <ProductThumb id={p.id} name={p.name} hasImage={p.has_image} v={p.image_v} className="aspect-square w-full !rounded-none text-[34px]" />
+                <span className="block px-2 pb-2 pt-1.5"><b className="line-clamp-2 block min-h-[2.4em] text-[12.5px] leading-tight">{p.name}</b><small className="num text-[12px] text-muted">{money(p.price)}</small></span>
               </button>
             ))}
           </div>
+          {products.length > 12 && <button type="button" onClick={() => setAll(!all)} className="mt-3 text-[13px] font-semibold text-brand hover:underline">{all ? "Voir moins" : `Voir tous les produits (${products.length})`}</button>}
         </div>
       )}
     </div>

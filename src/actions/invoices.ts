@@ -111,11 +111,12 @@ export async function recordPayment(_: ActionState, fd: FormData): Promise<Actio
 
   const result = await tx(async (c) => {
     const inv = await c.query(
-      `SELECT i.id, i.total, i.cancelled_at, i.issue_date, COALESCE((SELECT SUM(amount) FROM payments WHERE invoice_id=i.id),0)::int AS paid
+      `SELECT i.id, i.total, i.cancelled_at, i.is_open, i.issue_date, COALESCE((SELECT SUM(amount) FROM payments WHERE invoice_id=i.id),0)::int AS paid
        FROM invoices i WHERE i.id=$1 AND i.shop_id=$2 FOR UPDATE`, [d.invoiceId, s.shop.id]);
     const row = inv.rows[0];
     if (!row) return { ok: false as const, error: "Facture introuvable." };
     if (row.cancelled_at) return { ok: false as const, error: "Cette facture est annulée : aucun paiement possible." };
+    if (row.is_open) return { ok: false as const, error: "Ce carnet est encore en cours : clôturez-le pour pouvoir encaisser." };
     const balance = row.total - row.paid;
     if (d.amount > balance)
       return { ok: false as const, fieldErrors: { amount: `Le montant dépasse le reste à payer (${balance.toLocaleString("fr-FR")} FCFA).` } };
@@ -171,9 +172,10 @@ export async function cancelInvoice(id: string): Promise<ActionState> {
   const s = await requireSession();
   const lock = lockedMessage(accessOf(s.shop));
   if (lock) return { ok: false, error: lock };
-  const inv = await queryOne<{ paid: number }>(
-    `SELECT paid FROM invoice_overview WHERE id=$1 AND shop_id=$2 AND cancelled_at IS NULL`, [id, s.shop.id]);
+  const inv = await queryOne<{ paid: number; status: string }>(
+    `SELECT paid, status FROM invoice_overview WHERE id=$1 AND shop_id=$2 AND cancelled_at IS NULL`, [id, s.shop.id]);
   if (!inv) return { ok: false, error: "Facture introuvable." };
+  if (inv.status === "open") return { ok: false, error: "Ce carnet est en cours : utilisez « Supprimer le carnet » (s’il est vide) ou clôturez-le." };
   if (inv.paid > 0) return { ok: false, error: "Cette facture a des paiements enregistrés. Supprimez-les d’abord pour pouvoir l’annuler." };
   await query(`UPDATE invoices SET cancelled_at=now() WHERE id=$1 AND shop_id=$2`, [id, s.shop.id]);
   revalidatePath("/", "layout");

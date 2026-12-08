@@ -1,4 +1,5 @@
 /** @type {import('next').NextConfig} */
+const dev = process.env.NODE_ENV !== "production";
 const security = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -8,7 +9,16 @@ const security = [
   {
     key: "Content-Security-Policy",
     // Next.js injecte de petits scripts en ligne : 'unsafe-inline' est nécessaire sans nonce.
-    value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'self'",
+    // En développement uniquement, React/Turbopack ont besoin de 'unsafe-eval' et des WebSockets (rechargement à chaud).
+    value: [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self' data:",
+      `connect-src 'self'${dev ? " ws: wss:" : ""}`,
+      "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'self'",
+    ].join("; "),
   },
 ];
 

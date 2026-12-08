@@ -7,16 +7,44 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { logout } from "@/actions/auth";
-import { Avatar, Logo } from "@/components/ui";
+import { Avatar } from "@/components/ui";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import Image from "next/image";
+
 
 const NAV = [
-  { href: "/", label: "Tableau de bord", short: "Accueil", icon: LayoutDashboard },
+  { href: "/", label: "Tableau de board", short: "Accueil", icon: LayoutDashboard },
   { href: "/factures", label: "Factures", short: "Factures", icon: FileText },
   { href: "/clients", label: "Clients", short: "Clients", icon: Users },
   { href: "/produits", label: "Produits", short: "Produits", icon: Package },
   { href: "/boutique", label: "Ma boutique", short: "Boutique", icon: Store },
 ];
+
+/** Identité du commerce : son logo (ou ses initiales) et son nom. C'est l'espace du commerçant, pas celui d'E-FACT. */
+function ShopBrand({ shop, compact = false }: { shop: { name: string; logo: string | null }; compact?: boolean }) {
+  return (
+    <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`${shop.name}, accueil`}>
+    <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-[12px] bg-brand p-1 text-[15px] font-extrabold text-white">
+      {shop.logo ? (
+        <span className="relative size-full overflow-hidden rounded-full bg-white ring-1 ring-white/40">
+          <Image
+            src={shop.logo}
+            alt={shop.name}
+            fill
+            sizes="48px"
+            unoptimized={shop.logo.startsWith("data:") || shop.logo.startsWith("blob:")}
+            className="object-contain p-0.5"
+          />
+        </span>
+      ) : (
+        initials(shop.name)
+      )}
+    </span>
+    <b className={cn("min-w-0 font-extrabold leading-tight tracking-tight", compact ? "truncate text-[16px]" : "line-clamp-2 text-[17px]")}>{shop.name}</b>
+    </Link>
+  );
+}
 
 export function AppShell({ shop, pending, access, supportWhatsapp, children }: {
   shop: { name: string; owner: string; logo: string | null }; pending: number; access: { state: "trial" | "active" | "expired" | "suspended"; daysLeft: number }; supportWhatsapp?: string; children: ReactNode;
@@ -55,7 +83,7 @@ export function AppShell({ shop, pending, access, supportWhatsapp, children }: {
 
       <aside className={cn("no-print fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-line bg-white px-5 pb-5 pt-7 transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex items-start justify-between">
-          <Logo src={shop.logo} />
+          <ShopBrand shop={shop} />
           <button className="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface lg:hidden" onClick={() => setOpen(false)} aria-label="Fermer le menu"><X className="size-5" /></button>
         </div>
         <Link href="/factures/nouvelle" className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-brand px-4 text-[14px] font-bold text-white transition hover:bg-brand-dark active:scale-[.98]">
@@ -75,7 +103,7 @@ export function AppShell({ shop, pending, access, supportWhatsapp, children }: {
         <div className="mt-auto space-y-3">
           {supportWhatsapp && (
             <a href={`https://wa.me/${supportWhatsapp}?text=${encodeURIComponent("Bonjour, j’ai une question sur E-FACT")}`} target="_blank" rel="noreferrer"
-              className="block rounded-xl bg-brand-tint p-4 text-[13px] text-muted transition hover:bg-[#e3edf0]">
+              className="block rounded-xl bg-brand-tint p-4 text-[13px] text-muted transition hover:bg-brand-soft/40">
               <MessageCircle className="mb-2 size-5 text-brand" />
               <b className="block text-[14px] text-ink">Besoin d’aide ?</b>
               Notre équipe vous répond sur WhatsApp.
@@ -90,8 +118,8 @@ export function AppShell({ shop, pending, access, supportWhatsapp, children }: {
               </div>
             )}
             <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex w-full items-center gap-3 rounded-xl border border-line p-2.5 text-left transition hover:bg-surface">
-              <Avatar name={shop.name} />
-              <span className="min-w-0 flex-1"><b className="block truncate text-[14px]">{shop.name}</b><small className="block truncate text-[12.5px] text-muted">{shop.owner}</small></span>
+              <Avatar name={shop.owner} />
+              <span className="min-w-0 flex-1"><b className="block truncate text-[14px]">{shop.owner}</b><small className="block truncate text-[12.5px] text-muted">Mon compte</small></span>
               <ChevronDown className={cn("size-4 text-muted transition", menu && "rotate-180")} />
             </button>
           </div>
@@ -100,10 +128,9 @@ export function AppShell({ shop, pending, access, supportWhatsapp, children }: {
 
       {open && <button className="no-print fixed inset-0 z-30 bg-[#1b2a30aa] lg:hidden" onClick={() => setOpen(false)} aria-label="Fermer le menu" />}
 
-      <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur lg:hidden">
+      <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-white/90 px-2 backdrop-blur lg:hidden">
         <button onClick={() => setOpen(true)} className="grid size-11 place-items-center rounded-xl hover:bg-surface" aria-label="Ouvrir le menu"><Menu className="size-6" /></button>
-        <Logo compact src={shop.logo} />
-        <span className="size-11" aria-hidden />
+        <div className="min-w-0 flex-1"><ShopBrand compact shop={shop} /></div>
       </header>
 
       <main id="contenu" className="px-4 pb-28 pt-6 sm:px-7 lg:ml-[264px] lg:px-10 lg:pb-14 lg:pt-9">

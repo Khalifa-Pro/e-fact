@@ -1,4 +1,4 @@
-export type InvoiceStatus = "paid" | "partial" | "unpaid" | "overdue" | "cancelled";
+export type InvoiceStatus = "paid" | "partial" | "unpaid" | "overdue" | "cancelled" | "open";
 export type PayMethod = "cash" | "wave" | "orange_money" | "bank" | "other";
 
 export const STATUS_LABEL: Record<InvoiceStatus, string> = {
@@ -7,6 +7,7 @@ export const STATUS_LABEL: Record<InvoiceStatus, string> = {
   unpaid: "Non payée",
   overdue: "En retard",
   cancelled: "Annulée",
+  open: "En cours",
 };
 export const METHOD_LABEL: Record<PayMethod, string> = {
   cash: "Espèces",
@@ -41,8 +42,10 @@ export type InvoiceRow = {
   balance: number;
   status: InvoiceStatus;
   share_token: string;
+  is_open: boolean;
+  period_start: string | null;
 };
-export type ItemRow = { id: string; name: string; unit_price: number; qty: number; line_total: number };
+export type ItemRow = { id: string; name: string; unit_price: number; qty: number; line_total: number; entry_date: string | null };
 export type PaymentRow = {
   id: string;
   amount: number;
@@ -69,9 +72,10 @@ export type ShopRow = {
   paid_until: Date | null;
   suspended_at: Date | null;
   suspended_note: string | null;
+  brand_color: string;
 };
 export type ClientRow = { id: string; name: string; phone: string | null; address: string | null };
-export type ProductRow = { id: string; name: string; price: number };
+export type ProductRow = { id: string; name: string; price: number; has_image: boolean; image_v: number };
 
 export type ActionState = {
   ok?: boolean;

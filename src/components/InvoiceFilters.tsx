@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { inputCls } from "./ui";
 
 const STATUSES = [
-  ["", "Toutes"], ["paid", "Payée"], ["partial", "Partiellement payée"], ["unpaid", "Non payée"], ["overdue", "En retard"], ["cancelled", "Annulée"],
+  ["", "Toutes"], ["paid", "Payée"], ["partial", "Partiellement payée"], ["unpaid", "Non payée"], ["open", "En cours"], ["overdue", "En retard"], ["cancelled", "Annulée"],
 ] as const;
 const PERIODS = [
   ["", "Toutes les dates"], ["today", "Aujourd’hui"], ["7d", "7 derniers jours"], ["month", "Ce mois-ci"], ["lastmonth", "Mois dernier"],

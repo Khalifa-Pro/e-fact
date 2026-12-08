@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Package } from "lucide-react";
+import { ProductThumb } from "@/components/ProductThumb";
 import { DeleteProductButton, ProductDialog } from "@/components/products/ProductDialog";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { money, num } from "@/lib/format";
@@ -20,7 +21,7 @@ export default async function Page() {
           <ul className="divide-y divide-line">
             {products.map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-brand-tint text-brand"><Package className="size-5" /></span>
+                <ProductThumb id={p.id} name={p.name} hasImage={p.has_image} v={p.image_v} className="size-14 text-[20px]" />
                 <span className="min-w-0 flex-1"><b className="block truncate text-[14.5px]">{p.name}</b><small className="text-[12.5px] text-muted">{p.times_sold > 0 ? `${num(p.times_sold)} vendu${p.times_sold > 1 ? "s" : ""}` : "Jamais facturé"}</small></span>
                 <b className="num text-[14.5px]">{money(p.price)}</b>
                 <ProductDialog product={p} variant="edit" />

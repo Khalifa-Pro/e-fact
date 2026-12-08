@@ -1,5 +1,7 @@
 "use client";
 
+
+import Image from "next/image";
 import { Check } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { recordPayment } from "@/actions/invoices";
@@ -42,7 +44,7 @@ export function PaymentModal({ open, onClose, invoiceId, number, balance }: {
           {balance >= 2 && <button type="button" onClick={() => setAmount(Math.round(balance / 2))} className="min-h-10 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-brand-tint">La moitié</button>}
         </div>
         <fieldset>
-          <legend className="mb-1.5 text-[13px] font-semibold">Mode de paiement</legend>          
+          <legend className="mb-1.5 text-[13px] font-semibold">Mode de paiement</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {(Object.keys(METHOD_LABEL) as PayMethod[]).map((m) => (
               <button
@@ -51,22 +53,27 @@ export function PaymentModal({ open, onClose, invoiceId, number, balance }: {
                 aria-pressed={method === m}
                 onClick={() => setMethod(m)}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-[10px] border px-3 py-2.5 text-[13.5px] font-semibold transition",
+                  "flex min-h-11 flex-col items-center justify-center gap-1.5 rounded-[10px] border p-3 text-center text-[13.5px] font-semibold transition",
                   method === m
                     ? "border-brand bg-brand text-white"
                     : "border-line bg-white hover:bg-brand-tint"
                 )}
               >
-                <img
-                  src={METHOD_LOGO[m]}
-                  alt=""
-                  className="h-20 w-20 rounded object-contain"
-                />
+                <div className="flex size-14 items-center justify-center rounded-lg bg-white p-1">
+                  <Image
+                    src={METHOD_LOGO[m]}
+                    alt={METHOD_LABEL[m]}
+                    width={56}
+                    height={56}
+                    className="size-full object-contain"
+                  />
+                </div>
                 <span>{METHOD_LABEL[m]}</span>
               </button>
             ))}
           </div>
         </fieldset>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Date" error={fe.paidOn}><input type="date" name="paidOn" defaultValue={todayISO()} max={todayISO()} className={inputCls} /></Field>
           <Field label="Référence (facultatif)"><input name="reference" placeholder="Ex. transaction Wave" className={inputCls} /></Field>

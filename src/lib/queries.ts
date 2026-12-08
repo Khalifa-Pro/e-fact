@@ -5,7 +5,8 @@ import type { ClientRow, InvoiceRow, InvoiceStatus, ItemRow, PaymentRow, Product
 
 const INVOICE_COLS = `id, number, client_id, client_name, client_phone, client_address,
   to_char(issue_date,'YYYY-MM-DD') AS issue_date, to_char(due_date,'YYYY-MM-DD') AS due_date,
-  note, subtotal, discount, total, paid, balance, status, share_token`;
+  note, subtotal, discount, total, paid, balance, status, share_token, is_open,
+  to_char(period_start,'YYYY-MM-DD') AS period_start`;
 
 /* ---------------------------------- Tableau de bord ---------------------------------- */
 
@@ -18,9 +19,9 @@ export async function getDashboard(shopId: string) {
     received_today: number; payments_today: number; outstanding: number; pending_count: number; overdue_count: number;
   }>(
     `SELECT
-       COALESCE(SUM(total) FILTER (WHERE issue_date = $2 AND cancelled_at IS NULL),0)::int AS sales_today,
-       COUNT(*) FILTER (WHERE issue_date = $2 AND cancelled_at IS NULL)::int AS invoices_today,
-       COALESCE(SUM(total) FILTER (WHERE issue_date = $2::date - 1 AND cancelled_at IS NULL),0)::int AS sales_yesterday,
+       COALESCE(SUM(total) FILTER (WHERE issue_date = $2 AND cancelled_at IS NULL AND NOT is_open),0)::int AS sales_today,
+       COUNT(*) FILTER (WHERE issue_date = $2 AND cancelled_at IS NULL AND NOT is_open)::int AS invoices_today,
+       COALESCE(SUM(total) FILTER (WHERE issue_date = $2::date - 1 AND cancelled_at IS NULL AND NOT is_open),0)::int AS sales_yesterday,
        (SELECT COALESCE(SUM(p.amount),0) FROM payments p JOIN invoices i ON i.id=p.invoice_id
           WHERE i.shop_id=$1 AND p.paid_on=$2)::int AS received_today,
        (SELECT COUNT(*) FROM payments p JOIN invoices i ON i.id=p.invoice_id
@@ -34,7 +35,7 @@ export async function getDashboard(shopId: string) {
 
   const series = await query<{ day: string; total: number }>(
     `SELECT to_char(d,'YYYY-MM-DD') AS day,
-            COALESCE((SELECT SUM(total) FROM invoices WHERE shop_id=$1 AND issue_date=d AND cancelled_at IS NULL),0)::int AS total
+            COALESCE((SELECT SUM(total) FROM invoices WHERE shop_id=$1 AND issue_date=d AND cancelled_at IS NULL AND NOT is_open),0)::int AS total
      FROM generate_series($2::date, $3::date, '1 day') AS d ORDER BY d`,
     [shopId, from, today],
   );
@@ -79,7 +80,7 @@ export async function listInvoices(shopId: string, f: InvoiceFilters) {
     params.push(`%${f.q.trim().replace(/[%_]/g, "\\$&")}%`);
     where.push(`(number ILIKE $${params.length} OR client_name ILIKE $${params.length})`);
   }
-  if (f.status && ["paid", "partial", "unpaid", "overdue", "cancelled"].includes(f.status)) {
+  if (f.status && ["paid", "partial", "unpaid", "overdue", "cancelled", "open"].includes(f.status)) {
     params.push(f.status);
     where.push(`status = $${params.length}`);
   }
@@ -101,8 +102,8 @@ export async function listInvoices(shopId: string, f: InvoiceFilters) {
   const today = todayISO();
   const [summary] = await query<{ month_total: number; month_count: number; pending: number; pending_count: number; overdue: number; overdue_count: number }>(
     `SELECT
-       COALESCE(SUM(total) FILTER (WHERE issue_date >= $2 AND status <> 'cancelled'),0)::int AS month_total,
-       COUNT(*) FILTER (WHERE issue_date >= $2 AND status <> 'cancelled')::int AS month_count,
+       COALESCE(SUM(total) FILTER (WHERE issue_date >= $2 AND status NOT IN ('cancelled','open')),0)::int AS month_total,
+       COUNT(*) FILTER (WHERE issue_date >= $2 AND status NOT IN ('cancelled','open'))::int AS month_count,
        COALESCE(SUM(balance) FILTER (WHERE status IN ('unpaid','partial','overdue')),0)::int AS pending,
        COUNT(*) FILTER (WHERE status IN ('unpaid','partial','overdue'))::int AS pending_count,
        COALESCE(SUM(balance) FILTER (WHERE status = 'overdue'),0)::int AS overdue,
@@ -119,7 +120,7 @@ export async function getInvoice(shopId: string, id: string) {
     `SELECT ${INVOICE_COLS}, cancelled_at FROM invoice_overview WHERE shop_id=$1 AND id=$2`, [shopId, id]);
   if (!invoice) return null;
   const [items, payments] = await Promise.all([
-    query<ItemRow>(`SELECT id, name, unit_price, qty, line_total FROM invoice_items WHERE invoice_id=$1 ORDER BY position`, [id]),
+    query<ItemRow>(`SELECT id, name, unit_price, qty, line_total, to_char(entry_date,'YYYY-MM-DD') AS entry_date FROM invoice_items WHERE invoice_id=$1 ORDER BY entry_date NULLS FIRST, position`, [id]),
     query<PaymentRow>(
       `SELECT id, amount, method, to_char(paid_on,'YYYY-MM-DD') AS paid_on, reference, note, receipt_number
        FROM payments WHERE invoice_id=$1 ORDER BY paid_on, created_at`, [id]),
@@ -133,7 +134,7 @@ export async function getInvoice(shopId: string, id: string) {
 /** Pour le lien public du PDF (WhatsApp) : accès par jeton, sans session. */
 export async function getInvoiceByToken(token: string) {
   if (!/^[0-9a-f]{32}$/.test(token)) return null;
-  const row = await queryOne<{ id: string; shop_id: string }>(`SELECT id, shop_id FROM invoices WHERE share_token=$1`, [token]);
+  const row = await queryOne<{ id: string; shop_id: string }>(`SELECT id, shop_id FROM invoices WHERE share_token=$1 AND NOT is_open`, [token]);
   if (!row) return null;
   const data = await getInvoice(row.shop_id, row.id);
   const shop = await queryOne<import("./types").ShopRow>(`SELECT * FROM shops WHERE id=$1`, [row.shop_id]);
@@ -153,8 +154,8 @@ export async function listClients(shopId: string, q?: string) {
   }
   return query<ClientSummary>(
     `SELECT c.id, c.name, c.phone, c.address,
-            COUNT(i.id) FILTER (WHERE i.status <> 'cancelled')::int AS invoice_count,
-            COALESCE(SUM(i.total) FILTER (WHERE i.status <> 'cancelled'),0)::int AS purchases,
+            COUNT(i.id) FILTER (WHERE i.status NOT IN ('cancelled','open'))::int AS invoice_count,
+            COALESCE(SUM(i.total) FILTER (WHERE i.status NOT IN ('cancelled','open')),0)::int AS purchases,
             COALESCE(SUM(i.balance) FILTER (WHERE i.status IN ('unpaid','partial','overdue')),0)::int AS receivable
      FROM clients c LEFT JOIN invoice_overview i ON i.client_id = c.id
      WHERE c.shop_id = $1 ${filter}
@@ -167,7 +168,7 @@ export async function getClientStats(shopId: string) {
   const [r] = await query<{ total: number; new_month: number; purchases: number; receivable: number }>(
     `SELECT (SELECT COUNT(*) FROM clients WHERE shop_id=$1)::int AS total,
             (SELECT COUNT(*) FROM clients WHERE shop_id=$1 AND created_at >= date_trunc('month', now()))::int AS new_month,
-            COALESCE((SELECT SUM(total) FROM invoice_overview WHERE shop_id=$1 AND client_id IS NOT NULL AND status<>'cancelled'),0)::int AS purchases,
+            COALESCE((SELECT SUM(total) FROM invoice_overview WHERE shop_id=$1 AND client_id IS NOT NULL AND status NOT IN ('cancelled','open')),0)::int AS purchases,
             COALESCE((SELECT SUM(balance) FROM invoice_overview WHERE shop_id=$1 AND client_id IS NOT NULL AND status IN ('unpaid','partial','overdue')),0)::int AS receivable`,
     [shopId]);
   return r;
@@ -177,8 +178,8 @@ export async function getClient(shopId: string, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const client = await queryOne<ClientSummary>(
     `SELECT c.id, c.name, c.phone, c.address,
-            COUNT(i.id) FILTER (WHERE i.status <> 'cancelled')::int AS invoice_count,
-            COALESCE(SUM(i.total) FILTER (WHERE i.status <> 'cancelled'),0)::int AS purchases,
+            COUNT(i.id) FILTER (WHERE i.status NOT IN ('cancelled','open'))::int AS invoice_count,
+            COALESCE(SUM(i.total) FILTER (WHERE i.status NOT IN ('cancelled','open')),0)::int AS purchases,
             COALESCE(SUM(i.balance) FILTER (WHERE i.status IN ('unpaid','partial','overdue')),0)::int AS receivable
      FROM clients c LEFT JOIN invoice_overview i ON i.client_id = c.id
      WHERE c.shop_id=$1 AND c.id=$2 GROUP BY c.id`, [shopId, id]);
@@ -196,7 +197,7 @@ export const allClients = (shopId: string) =>
 
 export const listProducts = (shopId: string, includeArchived = false) =>
   query<ProductRow & { archived: boolean; times_sold: number }>(
-    `SELECT p.id, p.name, p.price, p.archived,
+    `SELECT p.id, p.name, p.price, p.archived, (p.image IS NOT NULL) AS has_image, p.image_v,
             (SELECT COALESCE(SUM(ii.qty),0)::int FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id
               WHERE i.shop_id=p.shop_id AND lower(ii.name)=lower(p.name) AND i.cancelled_at IS NULL) AS times_sold
      FROM products p WHERE p.shop_id=$1 ${includeArchived ? "" : "AND NOT p.archived"} ORDER BY lower(p.name)`,
@@ -204,8 +205,23 @@ export const listProducts = (shopId: string, includeArchived = false) =>
 
 export const catalogForPicker = (shopId: string) =>
   query<ProductRow>(
-    `SELECT p.id, p.name, p.price FROM products p WHERE p.shop_id=$1 AND NOT p.archived
+    `SELECT p.id, p.name, p.price, (p.image IS NOT NULL) AS has_image, p.image_v FROM products p WHERE p.shop_id=$1 AND NOT p.archived
      ORDER BY (SELECT COALESCE(SUM(ii.qty),0) FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id
                 WHERE i.shop_id=p.shop_id AND lower(ii.name)=lower(p.name)) DESC, lower(p.name) LIMIT 1000`, [shopId]);
 
 export type { InvoiceStatus };
+
+/* ------------------------------------ Carnets mensuels ------------------------------------ */
+
+export type OpenTab = { id: string; client_id: string | null; client_name: string; total: number; period_start: string; entries: number; last_entry: string | null };
+
+export const listOpenTabs = (shopId: string) =>
+  query<OpenTab>(
+    `SELECT i.id, i.client_id, i.client_name, i.total, to_char(COALESCE(i.period_start, i.issue_date),'YYYY-MM-DD') AS period_start,
+            (SELECT COUNT(*)::int FROM invoice_items WHERE invoice_id=i.id) AS entries,
+            (SELECT to_char(MAX(entry_date),'YYYY-MM-DD') FROM invoice_items WHERE invoice_id=i.id) AS last_entry
+     FROM invoices i WHERE i.shop_id=$1 AND i.is_open AND i.cancelled_at IS NULL
+     ORDER BY lower(i.client_name)`, [shopId]);
+
+export const openTabOfClient = (shopId: string, clientId: string) =>
+  queryOne<{ id: string }>(`SELECT id FROM invoices WHERE shop_id=$1 AND client_id=$2 AND is_open AND cancelled_at IS NULL`, [shopId, clientId]);

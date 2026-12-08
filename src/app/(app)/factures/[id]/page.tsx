@@ -5,8 +5,9 @@ import { notFound } from "next/navigation";
 import { DeletePaymentButton, InvoiceActions, OpenPayment } from "@/components/invoice/InvoiceActions";
 import { InvoicePaper } from "@/components/InvoicePaper";
 import { Avatar, Badge, Card, SectionHead } from "@/components/ui";
-import { fmtDate, fmtPhone, money } from "@/lib/format";
-import { getInvoice } from "@/lib/queries";
+import { fmtDate, fmtPhone, itemLabel, money, todayISO } from "@/lib/format";
+import { catalogForPicker, getInvoice } from "@/lib/queries";
+import { TabEditor } from "@/components/tabs/TabEditor";
 import { requireSession } from "@/lib/session";
 import { METHOD_LABEL } from "@/lib/types";
 
@@ -19,6 +20,41 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const data = await getInvoice(shop.id, id);
   if (!data) notFound();
   const { invoice: inv, items, payments, client } = data;
+  if (inv.is_open) {
+    const start = inv.period_start ?? inv.issue_date;
+    const today = todayISO();
+    const products = await catalogForPicker(shop.id);
+    const late = start.slice(0, 7) < today.slice(0, 7);
+    return (
+      <div>
+        <Link href="/factures" className="mb-4 inline-flex min-h-10 items-center gap-2 text-[14px] font-semibold text-brand hover:underline"><ArrowLeft className="size-4" /> Retour aux factures</Link>
+        <header className="mb-5">
+          <div className="flex flex-wrap items-center gap-3"><h1 className="text-[28px] font-extrabold tracking-tight sm:text-[32px]">Carnet de {inv.client_name}</h1><Badge status="open" /></div>
+          <p className="mt-1.5 text-muted">Ouvert le {fmtDate(start)} · la facture sera numérotée à la clôture.</p>
+        </header>
+        {late && <p role="status" className="mb-5 rounded-xl bg-warn-tint px-4 py-3 text-[14px] font-semibold text-warn">Ce carnet date d’un mois précédent : pensez à le clôturer pour facturer votre client.</p>}
+        <div className="mb-5 grid grid-cols-2 gap-3">
+          {[{ l: "Total en cours", v: money(inv.total) }, { l: "Lignes", v: String(items.length) }].map((x) => (
+            <div key={x.l} className="rounded-[14px] border border-line bg-white p-3.5 shadow-card sm:p-5"><small className="block text-[12px] font-medium text-muted sm:text-[13px]">{x.l}</small><b className="num mt-1 block text-[18px] font-extrabold tracking-tight sm:text-[22px]">{x.v}</b></div>
+          ))}
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <TabEditor invoiceId={inv.id} entries={items} products={products} start={start} today={today} total={inv.total} shopNote={shop.default_note} />
+          <aside className="min-w-0 space-y-5">
+            <Card className="p-5">
+              <h2 className="mb-4 text-[17px] font-bold">Client</h2>
+              <div className="flex items-center gap-3">
+                <Avatar name={inv.client_name} className="size-12" />
+                <div className="min-w-0"><b className="block truncate">{inv.client_name}</b><p className="text-[13.5px] text-muted">{fmtPhone(inv.client_phone) || "Pas de téléphone"}</p></div>
+              </div>
+              {client && <Link href={`/clients/${client.id}`} className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-brand hover:underline">Voir la fiche client <ArrowRight className="size-4" /></Link>}
+            </Card>
+            <p className="rounded-xl bg-brand-tint p-4 text-[13px] text-muted">Tant que le carnet est ouvert, il ne compte pas dans vos ventes ni dans vos impayés. À la clôture, il devient une facture normale : PDF, WhatsApp et paiements.</p>
+          </aside>
+        </div>
+      </div>
+    );
+  }
   const actionInv = {
     id: inv.id, number: inv.number, total: inv.total, balance: inv.balance, paid: inv.paid, status: inv.status,
     client_name: inv.client_name, client_phone: inv.client_phone, due_date: inv.due_date, note: inv.note, token: inv.share_token, shop: shop.name,
@@ -47,17 +83,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ))}
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="order-2 lg:order-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="order-2 min-w-0 lg:order-1">
           <InvoicePaper d={{
             shop: { name: shop.name, phone: shop.phone, address: shop.address, email: shop.email, logo: shop.logo },
             number: inv.number, issueDate: inv.issue_date, dueDate: inv.due_date,
             client: { name: inv.client_name, phone: inv.client_phone, address: inv.client_address },
-            items: items.map((i) => ({ name: i.name, qty: i.qty, unit: i.unit_price, total: i.line_total })),
+            items: items.map((i) => ({ name: itemLabel(i.name, i.entry_date), qty: i.qty, unit: i.unit_price, total: i.line_total })),
             subtotal: inv.subtotal, discount: inv.discount, total: inv.total, paid: inv.paid, note: inv.note, status: inv.status,
           }} />
         </div>
-        <aside className="order-1 space-y-5 lg:order-2">
+        <aside className="order-1 min-w-0 space-y-5 lg:order-2">
           <Card className="p-5">
             <InvoiceActions inv={actionInv} />
           </Card>

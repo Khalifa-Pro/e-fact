@@ -19,7 +19,7 @@ export function InvoiceList({ rows, compact = false, hideClient = false }: { row
         </div>
         {rows.map((x) => (
           <Link key={x.id} href={`/factures/${x.id}`} role="row" className={`group grid ${cols} items-center gap-4 border-b border-line/70 px-3 py-3.5 text-[14px] transition last:border-0 hover:bg-brand-tint/60`}>
-            <span role="cell" className="flex items-center gap-2.5 font-bold"><FileText className="size-[18px] text-brand-soft group-hover:text-brand" />{x.number}</span>
+            <span role="cell" className="flex items-center gap-2.5 font-bold"><FileText className="size-[18px] text-brand-soft group-hover:text-brand" />{x.is_open ? "Carnet mensuel" : x.number}</span>
             <span role="cell" className="truncate">{x.client_name}</span>
             <span role="cell" className="text-muted">{fmtDateShort(x.issue_date)}</span>
             <span role="cell" className="num text-right font-bold">{money(x.total)}</span>
@@ -42,7 +42,7 @@ export function InvoiceList({ rows, compact = false, hideClient = false }: { row
               <div className="flex items-center gap-3">
                 <span className="grid size-10 place-items-center rounded-xl bg-brand-tint text-brand"><FileText className="size-5" /></span>
                 <span className="min-w-0 flex-1">
-                  <b className="block text-[15px]">{x.number}</b>
+                  <b className="block text-[15px]">{x.is_open ? "Carnet mensuel" : x.number}</b>
                   <small className="block truncate text-[13px] text-muted">{hideClient ? "" : `${x.client_name} · `}{fmtDateShort(x.issue_date)}</small>
                 </span>
                 <ChevronRight className="size-4 text-muted" />

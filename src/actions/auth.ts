@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { query, queryOne, tx } from "@/lib/db";
 import { normalizePhone } from "@/lib/format";
+import { isHex, readable } from "@/lib/brand";
 import { createSession, destroySession, requireSession } from "@/lib/session";
 import type { ActionState } from "@/lib/types";
 import { fieldErrors, formStrings, optText } from "@/lib/validate";
@@ -47,6 +48,7 @@ const registerSchema = z.object({
   address: optText(160),
   password: z.string().min(8, "8 caractères minimum."),
   logo: z.string().max(3_000_000).optional(),
+  brandColor: z.string().optional(),
 });
 
 export async function register(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -64,8 +66,8 @@ export async function register(_: ActionState, fd: FormData): Promise<ActionStat
   const userId = await tx(async (c) => {
     const u = await c.query("INSERT INTO users (phone, password_hash) VALUES ($1,$2) RETURNING id", [phone, hash]);
     await c.query(
-      `INSERT INTO shops (user_id, name, owner_name, phone, address, logo) VALUES ($1,$2,$3,$4,$5,$6)`,
-      [u.rows[0].id, d.shopName, d.ownerName, phone, d.address, logo],
+      `INSERT INTO shops (user_id, name, owner_name, phone, address, logo, brand_color) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [u.rows[0].id, d.shopName, d.ownerName, phone, d.address, logo, readable(isHex(d.brandColor) ? d.brandColor : "")],
     );
     return u.rows[0].id as string;
   });

@@ -65,20 +65,20 @@ Totalement séparé des comptes commerçants (tables, cookie et secret distincts
 - Fonctions : vue d'ensemble (essais, abonnés, expirés, encaissé du mois), commerces, validation des paiements, prolonger un essai, offrir des mois, suspendre / réactiver, sécurité (mot de passe, sessions).
 - En production : HTTPS obligatoire, `SESSION_SECRET` et `ADMIN_SESSION_SECRET` différents et longs, ne jamais exposer la base sur Internet.
 
-PS C:\Users\FINAPPS\Desktop\Mes-projets\INFORMATIQUE\e-fact\e-fact> node scripts/admin-check.mjs diadhiouababacarpro@gmail.com
+## Carnet mensuel (clients en abonnement)
 
-=== Diagnostic administrateur ===
-Base utilisée        : localhost:5432/efact
-Compte trouvé        : OUI
-Échecs consécutifs   : 0
-Verrouillé           : non
-Tapez votre mot de passe pour le tester (il s'affiche à l'écran, effacez-le ensuite) : Password@123456789 
-Mot de passe         : CORRECT
-Heure de ce serveur  : 2026-12-05T19:41:57.989Z (UTC)
-Code attendu MAINTENANT par le serveur : 737672
-  (précédent : 253726, suivant : 622093)
+Pour un client qui paie en fin de mois : fiche client → **Carnet mensuel** (ou *Factures → Carnet mensuel*).
+Chaque jour, ajoutez ce qui a été pris (date, produit, quantité). Le carnet est une facture « ouverte » : modifiable,
+sans numéro, hors ventes et impayés. En fin de mois, **Clôturer et facturer** attribue le numéro, calcule l'échéance et
+produit la facture + PDF + lien WhatsApp. Un seul carnet ouvert par client ; les carnets d'un mois passé sont signalés « À clôturer ».
 
--> Comparez avec le code affiché par votre application d'authentification.
-   - Même code : la clé est la bonne ; si la connexion échoue, c'est le mot de passe.
-   - Code différent : l'application contient une AUTRE clé (ancienne) ou l'heure du téléphone/PC est fausse.
-PS C:\Users\FINAPPS\Desktop\Mes-projets\INFORMATIQUE\e-fact\e-fact> 
+## Personnalisation de l'espace
+
+Chaque commerce choisit sa couleur à l'inscription (modifiable dans *Ma boutique*). Le menu affiche le nom et le logo du
+commerce — jamais celui d'E-FACT. La couleur est aussi utilisée sur les factures PDF.
+
+## Images des produits
+
+Chaque produit peut avoir une photo (appareil photo du téléphone ou galerie) ou un dessin (pictogrammes). L'image est réduite à
+320 px dans le navigateur, stockée en base et servie par `/produits/<id>/image` (réservé au commerce propriétaire).
+Sans image, une pastille colorée avec l'initiale est affichée. Les produits s'ajoutent à une facture ou à un carnet en touchant leur vignette.

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { STATUS_LABEL, type InvoiceStatus } from "@/lib/types";
+import Image from "next/image";
+
 
 /* ----------------------------- Boutons (classes réutilisables) ----------------------------- */
 const btnBase =
@@ -53,6 +55,7 @@ const badgeCls: Record<InvoiceStatus, string> = {
   unpaid: "bg-brand-tint text-brand",
   overdue: "bg-danger-tint text-danger",
   cancelled: "bg-surface text-muted line-through decoration-[1.5px]",
+  open: "bg-ok-tint text-ok",
 };
 export function Badge({ status }: { status: InvoiceStatus }) {
   return (
@@ -97,20 +100,39 @@ export function Avatar({ name, className }: { name: string; className?: string }
 
 export function Logo({ compact = false, src }: { compact?: boolean; src?: string | null }) {
   return (
-    <Link href="/" className="flex items-center gap-3" aria-label="E-FACT, accueil">
-      <span className="grid size-10 place-items-center overflow-hidden rounded-[11px] bg-brand text-white">
-        {src ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={src} alt="" className="size-full object-cover" /> : (
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2-3 2Z" /><path d="M8 9h8M8 13h8M8 17h4" />
-          </svg>
+    <Link
+      href="/"
+      className="flex w-full items-center justify-center gap-3 sm:w-auto sm:justify-start"
+      aria-label="E-FACT, accueil"
+    >
+      <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[11px] bg-brand text-white">
+        {src ? (
+          <Image
+            src={src}
+            alt="Logo"
+            fill
+            sizes="40px"
+            unoptimized={src.startsWith("data:") || src.startsWith("blob:")}
+            className="object-cover"
+          />
+        ) : (
+          <Image
+            src="/logos/E-FACT.png"
+            alt="E-FACT"
+            width={40}
+            height={40}
+            className="size-full object-contain"
+          />
         )}
       </span>
+
       {!compact && (
-        <span>
+        <span className="text-left">
           <b className="block text-[18px] font-extrabold leading-none tracking-tight">E-FACT</b>
           <small className="mt-1.5 block text-[11px] text-muted">Vendez. Facturez. Encaissez.</small>
         </span>
       )}
     </Link>
+
   );
 }

@@ -52,3 +52,7 @@ export function initials(name: string) {
 
 const dt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 export const fmtDateTime = (d: string | Date) => dt.format(new Date(d));
+
+/** Ligne d'un carnet mensuel : « 03/12 · Pain » (la date de la prise précède le produit). */
+export const itemLabel = (name: string, entryDate?: string | null) =>
+  entryDate ? `${entryDate.slice(8, 10)}/${entryDate.slice(5, 7)} · ${name}` : name;

@@ -6,6 +6,7 @@ import { changePassword } from "@/actions/auth";
 import { updateBilling, updateShopInfo } from "@/actions/shop";
 import { fmtPhone } from "@/lib/format";
 import { SubmitButton } from "../forms";
+import { ColorPicker } from "../ColorPicker";
 import { LogoPicker } from "../LogoPicker";
 import { useToast } from "../Toast";
 import { Field, inputCls } from "../ui";
@@ -26,6 +27,7 @@ export function InfoForm({ shop }: { shop: ShopRow }) {
   return (
     <form action={action} className="space-y-5" noValidate>
       <LogoPicker initial={shop.logo} removeName="removeLogo" />
+      <ColorPicker initial={shop.brand_color} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nom de la boutique" error={fe.name}><input name="name" defaultValue={v?.name ?? shop.name} className={inputCls} /></Field>
         <Field label="Nom du responsable" error={fe.ownerName}><input name="ownerName" defaultValue={v?.ownerName ?? shop.owner_name} className={inputCls} /></Field>

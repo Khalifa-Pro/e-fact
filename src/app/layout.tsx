@@ -11,7 +11,10 @@ export const viewport: Viewport = { themeColor: "#344D59", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" translate="no" className="notranslate">
+      <head>
+        <meta name="google" content="notranslate" />
+      </head>
       <body>
         <ToastProvider>{children}</ToastProvider>
       </body>

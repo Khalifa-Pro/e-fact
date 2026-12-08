@@ -94,14 +94,26 @@ CREATE TABLE IF NOT EXISTS payments (
 );
 CREATE INDEX IF NOT EXISTS payments_invoice_idx ON payments(invoice_id, paid_on);
 
--- Vue : facture + montant payé + statut calculé.
-CREATE OR REPLACE VIEW invoice_overview AS
+/* Carnet mensuel : facture « ouverte » qu'on complète jour après jour, puis qu'on clôture en fin de période. */
+ALTER TABLE invoices      ADD COLUMN IF NOT EXISTS is_open      boolean NOT NULL DEFAULT false;
+ALTER TABLE invoices      ADD COLUMN IF NOT EXISTS period_start date;
+ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS entry_date   date;      -- jour de la prise (carnet mensuel)
+ALTER TABLE products      ADD COLUMN IF NOT EXISTS image        text;      -- data URL JPEG/PNG/WebP (≈ 320 px)
+ALTER TABLE products      ADD COLUMN IF NOT EXISTS image_v      integer NOT NULL DEFAULT 0;
+ALTER TABLE shops         ADD COLUMN IF NOT EXISTS brand_color  text NOT NULL DEFAULT '#344d59';
+-- Un seul carnet ouvert à la fois par client.
+CREATE UNIQUE INDEX IF NOT EXISTS invoices_one_open_per_client ON invoices(client_id) WHERE is_open AND cancelled_at IS NULL;
+
+-- Vue : facture + montant payé + statut calculé (recréée à chaque migration : le schéma de `invoices` peut évoluer).
+DROP VIEW IF EXISTS invoice_overview;
+CREATE VIEW invoice_overview AS
 SELECT
   i.*,
   COALESCE(p.paid, 0)::integer AS paid,
   (i.total - COALESCE(p.paid, 0))::integer AS balance,
   CASE
     WHEN i.cancelled_at IS NOT NULL THEN 'cancelled'
+    WHEN i.is_open THEN 'open'
     WHEN i.total - COALESCE(p.paid, 0) <= 0 THEN 'paid'
     WHEN i.due_date IS NOT NULL AND i.due_date < current_date THEN 'overdue'
     WHEN COALESCE(p.paid, 0) > 0 THEN 'partial'
